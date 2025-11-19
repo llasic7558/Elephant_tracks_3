@@ -1,0 +1,21 @@
+SHUTDOWN running.
+ET3 shutting down, finalizing trace...
+ET3 trace complete (offline Merlin mode - no death records yet)
+        0.73 real         1.40 user         0.17 sys
+            81477632  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               24004  page reclaims
+                  20  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+                   3  voluntary context switches
+                1822  involuntary context switches
+          4244475781  instructions retired
+          4079922675  cycles elapsed
+            62341120  peak memory footprint

@@ -1,0 +1,13 @@
+# Performance Metrics
+# Mode: uninstrumented
+# Heap Size: 12 MB (4.0x min heap)
+# Benchmark: LotsOfAllocs
+
+RUNTIME_SECONDS=0.081
+GC_TIME_SECONDS=0.000
+MUTATOR_TIME_SECONDS=0.081
+GC_COUNT=0
+HEAP_SIZE_MB=12
+ACTUAL_HEAP_SIZE_MB=12
+MODE=uninstrumented
+MULTIPLIER=4.0x

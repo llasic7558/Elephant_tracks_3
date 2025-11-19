@@ -1,0 +1,14 @@
+# Performance Metrics
+# Mode: instrumented
+# Heap Size: 6 MB (2.0x min heap)
+# Benchmark: LotsOfAllocs
+
+RUNTIME_SECONDS=1.073
+GC_TIME_SECONDS=0.423
+MUTATOR_TIME_SECONDS=0.650
+GC_COUNT=134
+ACTUAL_HEAP_SIZE_MB=6
+MODE=instrumented
+MULTIPLIER=2.0x
+TRACE_LINES=4157
+TRACE_ALLOCATIONS=1006

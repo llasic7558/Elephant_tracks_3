@@ -1,0 +1,26 @@
+═══════════════════════════════════════════════════════════════════════
+gem5 Simulation Summary: 1.5x
+═══════════════════════════════════════════════════════════════════════
+
+Configuration:
+  CPU: timing @ 2GHz
+  L1 Caches: I=32kB, D=32kB
+  L2 Cache: 256kB
+  Memory: 4GB
+
+Oracle:
+  File: oracle.csv
+  Allocations: 0
+  Frees: 0
+  Peak Memory: 0 bytes
+
+Performance Metrics:
+  (See stats.txt for detailed gem5 statistics)
+
+Files Generated:
+  - oracle.csv       : Input oracle file
+  - simulation.log   : Simulation output
+  - stats.txt        : gem5 statistics
+  - summary.txt      : This file
+
+═══════════════════════════════════════════════════════════════════════

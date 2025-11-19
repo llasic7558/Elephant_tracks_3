@@ -1,0 +1,19 @@
+# Minimum Heap Configuration for LotsOfAllocs
+# Generated: Wed Nov 19 10:16:04 EST 2025
+
+BENCHMARK=LotsOfAllocs
+MIN_HEAP_EXACT_MB=9
+MIN_HEAP_WITH_BUFFER_MB=10
+GC_TYPE=G1GC
+JAVA_VERSION="openjdk version "25" 2025-09-16 LTS"
+
+# Heap size multipliers for experiments
+# These will be used in Step 2
+# MULTIPLIERS=(1.5 2.0 3.0 4.0 5.0)
+
+# Calculated heap sizes (MB) for reference:
+# 1.5x = 15 MB
+# 2.0x = 20 MB
+# 3.0x = 30 MB
+# 4.0x = 40 MB
+# 5.0x = 50 MB
