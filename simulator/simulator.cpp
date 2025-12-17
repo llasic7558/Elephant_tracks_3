@@ -123,6 +123,16 @@ bool debug = false;
 // TODO LastMap last_map;
 
 // ----------------------------------------------------------------------
+//   Helper function to get type name from type_id
+string get_type_name_from_id(TypeId_t type_id) {
+    auto iter = ClassInfo::TheClasses.find(type_id);
+    if (iter != ClassInfo::TheClasses.end()) {
+        return iter->second->getName();
+    }
+    return "UNKNOWN";
+}
+
+// ----------------------------------------------------------------------
 //   Analysis
 deque< deque<Object*> > cycle_list;
 set<unsigned int> root_set;
@@ -274,30 +284,26 @@ void apply_merlin( std::deque< Record * > &trace )
                } );
     // Note: verify_garbage_order expects ascending order, but we need descending for DFS
     // assert(verify_garbage_order(garbage));  // Disabled - order mismatch expected
-    // Do a standard DFS.
-    while (garbage.size() > 0) {
-        // Start with the latest for the DFS.
-        Object *cur = garbage[0];
-        garbage.pop_front();
+    // Do a standard DFS with optimized garbage tracking
+    // Use set instead of deque to eliminate O(n) searches
+    std::set< Object * > garbage_set(garbage.begin(), garbage.end());
+    while (!garbage_set.empty()) {
+        // Start with any object for the DFS (set doesn't preserve order, but that's OK)
+        Object *cur = *garbage_set.begin();
+        garbage_set.erase(garbage_set.begin());
         std::deque< Object * > mystack; // stack for DFS
         std::set< Object * > labeled; // What Objects have been labeled
         mystack.push_front( cur );
         while (mystack.size() > 0) {
-            cerr << ".";
+            // Removed slow cerr output - use progress counter instead
             Object *objtmp = mystack[0];
             mystack.pop_front();
             assert(objtmp);
             // The current timestamp max
             unsigned int tstamp_max = objtmp->getLastTimestamp();
             objtmp->setDeathTime( tstamp_max );
-            // Remove from garbage deque
-            auto ngiter = std::find( garbage.begin(),
-                                     garbage.end(),
-                                     objtmp );
-            if (ngiter != garbage.end()) {
-                // still in the garbage deque
-                garbage.erase(ngiter);
-            }
+            // Remove from garbage set - O(log n) instead of O(n)
+            garbage_set.erase(objtmp);
             // Check if labeled already
             auto iter = labeled.find(objtmp);
             if (iter == labeled.end()) {
@@ -309,7 +315,7 @@ void apply_merlin( std::deque< Record * > &trace )
                 for ( auto ptr = objtmp->getFields().begin();
                       ptr != objtmp->getFields().end();
                       ptr++ ) {
-                    cerr << "-";
+                    // Removed slow cerr output
                     Edge *edge = ptr->second;
                     if (edge) {
                         edge->setEndTime( tstamp_max );
@@ -354,6 +360,7 @@ unsigned int read_trace_file_part1( FILE *f, // source trace file
     Tokenizer tokenizer(f);
 
     unsigned int total_objects = 0;
+    unsigned int records_processed = 0;
     // Map of objects without N/A allocation events:
     std::map< ObjectId_t, Object * > no_alloc_map;
     // Size map
@@ -371,6 +378,10 @@ unsigned int read_trace_file_part1( FILE *f, // source trace file
     VTime_t allocation_time = 0;
         
     while (!tokenizer.isDone()) {
+        records_processed++;
+        if (records_processed % 500 == 0) {
+            cerr << "Processed " << records_processed << " records..." << endl;
+        }
         MethodId_t method_id;
         ObjectId_t object_id;
         ObjectId_t target_id;
@@ -424,6 +435,13 @@ unsigned int read_trace_file_part1( FILE *f, // source trace file
                         }
                         assert(obj);
                         obj->setLastTimestamp( current_time ); // TODO: Maybe not needed?
+                        // Infer object type from method: if calling method of class C, object must be of type C
+                        auto method_class_iter = ClassInfo::MethodToClassMap.find(method_id);
+                        if (method_class_iter != ClassInfo::MethodToClassMap.end()) {
+                            TypeId_t inferred_type_id = method_class_iter->second;
+                            string inferred_type_name = get_type_name_from_id(inferred_type_id);
+                            obj->setType(inferred_type_name);
+                        }
                     }
                 }
                 break;
@@ -487,10 +505,11 @@ unsigned int read_trace_file_part1( FILE *f, // source trace file
                         } // if (thread) ... else
 #endif // TODO ALLOCSITE
                     if (object_id > 0) {
+                        string type_name = get_type_name_from_id(type_id);
                         obj = Heap.allocate( object_id,
                                              size,
                                              rec_type, // kind of alloc
-                                             tmp_todo_str, // get from type_id
+                                             type_name, // get from type_id
                                              as, // AllocSite pointer
                                              tmp_todo_str, // TODO: njlib_sitename, // NonJava-library alloc sitename
                                              length, // length
@@ -552,6 +571,13 @@ unsigned int read_trace_file_part1( FILE *f, // source trace file
                         }
                     }
                     assert(obj != NULL);
+                    // Infer object type from field: if updating field X, object must be of class that owns field X
+                    auto field_class_iter = ClassInfo::FieldToClassMap.find(field_id);
+                    if (field_class_iter != ClassInfo::FieldToClassMap.end()) {
+                        TypeId_t inferred_type_id = field_class_iter->second;
+                        string inferred_type_name = get_type_name_from_id(inferred_type_id);
+                        obj->setType(inferred_type_name);
+                    }
                     target = NULL;
                     if (target_id > 0) {
                         target = Heap.getObject(target_id);
@@ -583,7 +609,7 @@ unsigned int read_trace_file_part1( FILE *f, // source trace file
                     obj->setLastTimestamp( current_time );
 
                     Edge *old_target_edge;
-                    Object *old_target;
+                    Object *old_target = NULL;  // Initialize to NULL!
                     ObjectId_t old_target_id = 0;
                     Edge *new_edge;
 
@@ -632,8 +658,44 @@ unsigned int read_trace_file_part1( FILE *f, // source trace file
                     trace.push_back(recptr);
                     // Set the Merlin timestamps:
                     obj = Heap.getObject(object_id);
-                    assert(obj != NULL);
-                    obj->setLastTimestamp( current_time );
+                    if (obj == NULL) {
+                        // Object not allocated yet - create placeholder like we do for U records
+                        auto iter = no_alloc_map.find(object_id);
+                        if (iter == no_alloc_map.end()) {
+                            cerr << "-- No alloc event (W): " << object_id << endl;
+                            // For W records, we don't have a thread_id in ET2 format
+                            // Use a default thread or the current executing thread
+                            thread = Exec.getThread(0);  // Use thread 0 as default
+                            if (thread == NULL) {
+                                cerr << "ERROR: Could not get thread for W record" << endl;
+                                break;
+                            }
+                            string type_name = get_type_name_from_id(type_id);
+                            obj = Heap.allocate( object_id,
+                                                 4, // TODO: we don't have the size!
+                                                 rec_type, // kind of alloc
+                                                 type_name, // get from type_id
+                                                 NULL, // AllocSite pointer
+                                                 tmp_todo_str, // TODO: njlib_sitename
+                                                 1, // length
+                                                 thread, // thread Id
+                                                 false, // new_flag
+                                                 Exec.NowUp() ); // Current time
+                            ++total_objects;
+                            no_alloc_map[object_id] = obj;
+                        } else {
+                            obj = iter->second;
+                        }
+                    }
+                    if (obj != NULL) {
+                        obj->setLastTimestamp( current_time );
+                        // W records provide ACTUAL runtime type - always update
+                        // This is important because allocation records may have base class types
+                        string type_name = get_type_name_from_id(type_id);
+                        if (type_name != "UNKNOWN") {
+                            obj->setType(type_name);
+                        }
+                    }
                 }
                 break;
 

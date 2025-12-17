@@ -55,8 +55,12 @@ class ClassInfo
         static TypeId_t max_class_id;
         // -- All methods (also in the classes)
         static MethodMap TheMethods;
+        // -- Map from method_id to the type_id of the class that owns it
+        static std::map<MethodId_t, TypeId_t> MethodToClassMap;
         // -- All fields (also in the classes)
         static FieldMap TheFields;
+        // -- Map from field_id to the type_id of the class that owns it
+        static std::map<FieldId_t, TypeId_t> FieldToClassMap;
         // -- Allocation sites
         static AllocSiteMap TheAllocSites;
         // -- Debug flag

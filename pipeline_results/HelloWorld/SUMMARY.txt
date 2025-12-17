@@ -3,26 +3,27 @@ HelloWorld - Pipeline Summary
 ═══════════════════════════════════════════════════════════════════
 
 Runtime Trace (trace):
-  Total lines: 130
-  Method entries (M): 46
-  Method exits (E): 45
-  Allocations (N): 4
+  Total lines: 71
+  Method entries (M): 32
+  Method exits (E): 31
+  Allocations (N): 3
   Arrays (A): 1
-  Field updates (U): 5
-  Witness/GetField (W): 29
+  Field updates (U): 4
+  Witness/GetField (W): 0
+0
   Deaths (D): 0
 0 (should be 0 in offline mode)
 
 Offline Merlin Processing (trace_with_deaths):
-  Deaths added: 5
-  Total lines: 135
+  Deaths added: 4
+  Total lines: 75
 
 After Reordering (trace_reordered):
-  Total lines: 135
+  Total lines: 75
   Deaths in correct positions
 
 Oracle (oracle.csv):
-  Total events: 10
+  Total events: 8
   Format: CSV with timestamp, event_type, object_id, size, etc.
 
 Files Generated:

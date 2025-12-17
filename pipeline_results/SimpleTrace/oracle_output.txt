@@ -1,17 +1,17 @@
 
 === Oracle Statistics ===
-Total events: 34
-Allocations: 17
-Frees: 17
+Total events: 32
+Allocations: 16
+Frees: 16
 Live objects (not freed): 0
-Total bytes allocated: 456
-Total bytes freed: 456
+Total bytes allocated: 440
+Total bytes freed: 440
 Live bytes: 0
 
-Allocation sites: 8
+Allocation sites: 7
 Most active sites:
-  Site 123: 9 allocations
-  Site 75: 2 allocations
-  Site 55: 1 allocations
-  Site 93: 1 allocations
-  Site 76: 1 allocations
+  Site 98: 9 allocations
+  Site 82: 2 allocations
+  Site 62: 1 allocations
+  Site 83: 1 allocations
+  Site 100: 1 allocations

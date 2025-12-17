@@ -44,7 +44,11 @@ experiments/
 *.notes
 *.list
 *.j
+*.log
+*.txt
 dacapo_traces/
+pipeline_results/
+trace
 
 # cmake BUILD directory within source tree, if so desired.
 # NOTE: A good alternative is to put the BUILD directory out of source.

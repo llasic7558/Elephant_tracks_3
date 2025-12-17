@@ -1,1 +1,0 @@
-Death tracking complete. Output written to: test_results/20251118_180743/step3_processed_traces/3.0x/trace_with_deaths

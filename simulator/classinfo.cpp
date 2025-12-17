@@ -19,8 +19,14 @@ TypeId_t ClassInfo::max_class_id = 0;
 // -- All methods (also in the classes)
 MethodMap ClassInfo::TheMethods;
 
+// -- Map from method_id to type_id of owning class
+std::map<MethodId_t, TypeId_t> ClassInfo::MethodToClassMap;
+
 // -- All fields (also in the classes)
 FieldMap ClassInfo::TheFields;
+
+// -- Map from field_id to type_id of owning class
+std::map<FieldId_t, TypeId_t> ClassInfo::FieldToClassMap;
 
 // -- Allocation sites
 AllocSiteMap ClassInfo::TheAllocSites;
@@ -342,6 +348,8 @@ ClassInfo::impl_read_fields_file_et2( const char *fields_filename )
                                 false ); // Is static? TODO: We don't have this info.
         TheFields[fld->getId()] = fld;
         cls->addField(fld);
+        // Store mapping from field_id to class type_id for type inference
+        FieldToClassMap[field_id] = cls->getId();
         if (debug_names) {
             cout << "   + FIELD" << fld->getName()
                  << " id = " << fld->getId()
@@ -374,13 +382,20 @@ ClassInfo::impl_read_methods_file_et2( const char *methods_filename )
 
         MethodId_t method_id = t_methods.getInt(0);
         string class_name = t_methods.getString(1);
-        string method_name = t_methods.getString(1);
+        string method_name = t_methods.getString(2);
         auto iter = method_map.find(method_id);
         if (iter != method_map.end()) {
             // Duplicate method id
             cerr << "DUPLICATE method id: " << method_id << endl;
             // TODO: Add more info.
             continue;
+        }
+        method_map[method_id] = make_pair(class_name, method_name);
+        
+        // Populate MethodToClassMap for type inference
+        auto reviter = rev_map.find(class_name);
+        if (reviter != rev_map.end()) {
+            MethodToClassMap[method_id] = reviter->second;
         }
     }
 

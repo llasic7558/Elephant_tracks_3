@@ -24,9 +24,9 @@ echo "Step 1: Converting metadata files..."
 ./convert_metadata.sh "$TRACE_DIR"
 echo ""
 
-# Step 2: Filter trace (remove W and D records that simulator doesn't support)
-echo "Step 2: Filtering trace (removing W and D records)..."
-grep -E '^[MENAU]' "$TRACE_DIR/trace" > "$TRACE_DIR/trace_filtered"
+# Step 2: Filter trace (remove D records, keep W records for type info)
+echo "Step 2: Filtering trace (removing D records, keeping W and U records)..."
+grep -E '^[MENAUW]' "$TRACE_DIR/trace" > "$TRACE_DIR/trace_filtered"
 FILTERED_COUNT=$(wc -l < "$TRACE_DIR/trace_filtered")
 echo "  ✓ Created filtered trace: $FILTERED_COUNT records"
 echo ""

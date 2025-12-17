@@ -3,26 +3,27 @@ NewCall - Pipeline Summary
 ═══════════════════════════════════════════════════════════════════
 
 Runtime Trace (trace):
-  Total lines: 164
-  Method entries (M): 56
-  Method exits (E): 55
-  Allocations (N): 7
+  Total lines: 95
+  Method entries (M): 42
+  Method exits (E): 41
+  Allocations (N): 6
   Arrays (A): 1
-  Field updates (U): 6
-  Witness/GetField (W): 39
+  Field updates (U): 5
+  Witness/GetField (W): 0
+0
   Deaths (D): 0
 0 (should be 0 in offline mode)
 
 Offline Merlin Processing (trace_with_deaths):
-  Deaths added: 8
-  Total lines: 172
+  Deaths added: 7
+  Total lines: 102
 
 After Reordering (trace_reordered):
-  Total lines: 172
+  Total lines: 102
   Deaths in correct positions
 
 Oracle (oracle.csv):
-  Total events: 16
+  Total events: 14
   Format: CSV with timestamp, event_type, object_id, size, etc.
 
 Files Generated:

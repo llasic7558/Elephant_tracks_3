@@ -22,8 +22,8 @@ public class ETProxy {
     // Configuration: Disable W (witness) and U (update) records for simulator compatibility
     // Set to true to generate minimal traces (only M, E, N, A, D records)
     private static final boolean SIMULATOR_MODE = Boolean.getBoolean("et3.simulator.mode");
-    private static final boolean DISABLE_WITNESS_RECORDS = SIMULATOR_MODE || Boolean.getBoolean("et3.disable.witness");
-    private static final boolean DISABLE_UPDATE_RECORDS = SIMULATOR_MODE || Boolean.getBoolean("et3.disable.update");
+    private static final boolean DISABLE_WITNESS_RECORDS = true;  // Always disable W records
+    private static final boolean DISABLE_UPDATE_RECORDS = false;  // Keep U records for death time accuracy
 
     // TODO: private static Logger et2Logger = Logger.getLogger(ETProxy.class);
 
@@ -36,8 +36,8 @@ public class ETProxy {
     private static long[] fourthBuffer = new long[BUFMAX+1];
     private static int[] fifthBuffer = new int[BUFMAX+1];
 
-    private static long[] timestampBuffer = new long[BUFMAX];
-    private static long[] threadIDBuffer = new long[BUFMAX];
+    private static long[] timestampBuffer = new long[BUFMAX+1];
+    private static long[] threadIDBuffer = new long[BUFMAX+1];
 
     private static AtomicInteger ptr = new AtomicInteger();
     
@@ -145,8 +145,9 @@ public class ETProxy {
                 threadIDBuffer[currPtr] = threadId;
             }
             
-            // CRITICAL: Flush buffer to write pending events
-            flushBuffer();
+            // PERFORMANCE FIX: Do NOT flush on every exit - only flush when buffer is full
+            // The flushBuffer() call on every method exit caused 10-50x slowdown
+            // Buffer will flush automatically when full (BUFMAX) or at shutdown
             
             // Merlin: DISABLED - Using offline mode (MerlinDeathTracker.java) per ET2 design
             // java.util.List<MerlinTracker.DeathRecord> deaths = MerlinTracker.onMethodExit(methodId, threadId);

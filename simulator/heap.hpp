@@ -518,6 +518,11 @@ class Object {
             return this->m_type;
         }
 
+        inline void setType(const string& new_type)
+        {
+            this->m_type = new_type;
+        }
+
         inline char getKind() const
         {
             return this->m_kind;
