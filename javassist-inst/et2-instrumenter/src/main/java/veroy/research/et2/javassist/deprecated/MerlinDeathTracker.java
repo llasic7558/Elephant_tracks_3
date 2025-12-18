@@ -1,4 +1,4 @@
-package veroy.research.et2.javassist;
+package veroy.research.et2.javassist.deprecated;
 
 import java.io.*;
 import java.util.*;

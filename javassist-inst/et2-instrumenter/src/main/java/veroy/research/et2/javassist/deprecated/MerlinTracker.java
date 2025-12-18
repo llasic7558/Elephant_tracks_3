@@ -1,4 +1,4 @@
-package veroy.research.et2.javassist;
+package veroy.research.et2.javassist.deprecated;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
