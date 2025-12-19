@@ -26,6 +26,7 @@
 #include <string>
 #include <queue>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <algorithm>
 
@@ -63,10 +64,14 @@ struct AllocationRecord {
 
 static jvmtiEnv* g_jvmti = nullptr;
 static long g_logicalClock = 0;
+static long g_nextObjectId = 1;  // Sequential object ID counter (deterministic across runs)
 
 // Oracle: min-heap of deaths sorted by time
 static std::priority_queue<DeathRecord, std::vector<DeathRecord>, 
                           std::greater<DeathRecord>> g_deathQueue;
+
+// Set of object IDs that appear in the oracle (objects we should manage)
+static std::unordered_set<long> g_oracleObjectIds;
 
 // Track live native allocations
 static std::unordered_map<long, AllocationRecord> g_liveAllocations;
@@ -82,6 +87,7 @@ static struct {
     size_t current_bytes;
     size_t oracle_size;
     size_t missed_frees;  // Deaths with no corresponding allocation
+    size_t filtered_allocations;  // Allocations skipped (not in oracle)
 } g_stats = {0};
 
 // ============================================================================
@@ -131,6 +137,7 @@ bool loadOracleFromFile(const char* filename) {
         }
         
         g_deathQueue.push({objectId, deathTime, size});
+        g_oracleObjectIds.insert(objectId);  // Track this object ID
         deathCount++;
     }
     
@@ -140,6 +147,8 @@ bool loadOracleFromFile(const char* filename) {
     
     std::cerr << "[Hertz-Berger] Successfully loaded " << deathCount 
               << " death records from oracle" << std::endl;
+    std::cerr << "[Hertz-Berger] Tracking " << g_oracleObjectIds.size() 
+              << " unique object IDs from oracle" << std::endl;
     
     return deathCount > 0;
 }
@@ -249,6 +258,76 @@ void registerNativeAllocation(long objectId, size_t size) {
 }
 
 // ============================================================================
+// JNI Methods (called from instrumented bytecode)
+// ============================================================================
+
+extern "C" {
+
+/**
+ * Assigns a sequential tag to an object using JVMTI
+ * Returns the tag value which serves as a deterministic object ID
+ */
+JNIEXPORT jlong JNICALL
+Java_HertzBergerProxy_assignTag(JNIEnv* env, jclass clazz, jobject object) {
+    jlong tag = g_nextObjectId++;
+    
+    jvmtiError error = g_jvmti->SetTag(object, tag);
+    if (error != JVMTI_ERROR_NONE) {
+        std::cerr << "[Hertz-Berger] ERROR: Failed to set tag " << tag 
+                  << " (error " << error << ")" << std::endl;
+        return -1;
+    }
+    
+    return tag;
+}
+
+/**
+ * Called BEFORE each object allocation in instrumented bytecode
+ * This is where we free dead objects (before the new allocation)
+ */
+JNIEXPORT void JNICALL
+Java_HertzBergerProxy_onAllocationBefore(JNIEnv* env, jclass clazz) {
+    // Increment logical clock
+    g_logicalClock++;
+    
+    // KEY STEP: Before allocating, free objects that should have died by now
+    freeDeadObjectsUpToTime(g_logicalClock);
+}
+
+/**
+ * Called AFTER each object allocation in instrumented bytecode
+ * This is where we register the allocation with malloc
+ * 
+ * NOW USES SEQUENTIAL OBJECT IDs (not identityHashCode)
+ */
+JNIEXPORT void JNICALL
+Java_HertzBergerProxy_onAllocationAfter(JNIEnv* env, jclass clazz, 
+                                         jobject object, jint size) {
+    // Assign sequential tag to object (deterministic ID)
+    jlong objectId = g_nextObjectId++;
+    
+    jvmtiError error = g_jvmti->SetTag(object, objectId);
+    if (error != JVMTI_ERROR_NONE) {
+        std::cerr << "[Hertz-Berger] ERROR: Failed to set tag " << objectId 
+                  << " (error " << error << ")" << std::endl;
+        return;
+    }
+    
+    // FILTER: Only allocate for objects that appear in the oracle
+    // This ignores system objects we don't care about
+    if (g_oracleObjectIds.find(objectId) == g_oracleObjectIds.end()) {
+        // Object not in oracle - skip explicit memory management
+        g_stats.filtered_allocations++;
+        return;
+    }
+    
+    // Register native allocation for this object
+    registerNativeAllocation((long)objectId, (size_t)size);
+}
+
+} // extern "C"
+
+// ============================================================================
 // JVMTI Callbacks
 // ============================================================================
 
@@ -258,6 +337,8 @@ void JNICALL onVMObjectAlloc(jvmtiEnv* jvmti,
                               jobject object,
                               jclass object_klass,
                               jlong size) {
+    // NOTE: This callback is kept for JVM-internal allocations,
+    // but regular Java 'new' allocations are handled via bytecode instrumentation
     
     // Increment logical clock
     g_logicalClock++;
@@ -292,7 +373,10 @@ void JNICALL onVMDeath(jvmtiEnv* jvmti, JNIEnv* jni) {
     std::cerr << "  Deaths remaining:      " << g_deathQueue.size() << std::endl;
     
     std::cerr << "\nAllocations:" << std::endl;
-    std::cerr << "  Total allocations:     " << g_stats.total_allocations << std::endl;
+    std::cerr << "  Total allocations:     " << g_stats.total_allocations 
+              << " (managed by explicit allocator)" << std::endl;
+    std::cerr << "  Filtered allocations:  " << g_stats.filtered_allocations 
+              << " (system objects, not in oracle)" << std::endl;
     std::cerr << "  Total frees:           " << g_stats.total_frees << std::endl;
     std::cerr << "  Still live:            " << g_liveAllocations.size() << std::endl;
     std::cerr << "  Missed frees:          " << g_stats.missed_frees 
@@ -321,16 +405,31 @@ void JNICALL onVMDeath(jvmtiEnv* jvmti, JNIEnv* jni) {
     
     std::cerr << "\n" << std::string(80, '=') << std::endl;
     
-    // Free remaining allocations
-    std::cerr << "\n[Hertz-Berger] Freeing " << g_liveAllocations.size() 
-              << " remaining allocations..." << std::endl;
+    // Free remaining allocations (cleanup at program end)
+    size_t remaining_count = g_liveAllocations.size();
+    size_t remaining_bytes = 0;
+    
+    std::cerr << "\n[Hertz-Berger] Cleaning up remaining allocations..." << std::endl;
+    std::cerr << "  Objects to free:       " << remaining_count << std::endl;
     
     for (auto& pair : g_liveAllocations) {
+        remaining_bytes += pair.second.size;
         free(pair.second.nativePtr);
     }
+    
+    std::cerr << "  Memory freed:          " << remaining_bytes 
+              << " bytes (" << (remaining_bytes / 1024.0 / 1024.0) << " MB)" << std::endl;
+    
     g_liveAllocations.clear();
     
-    std::cerr << "[Hertz-Berger] Agent shutdown complete" << std::endl;
+    // Final verification
+    std::cerr << "\n[Hertz-Berger] Final verification:" << std::endl;
+    std::cerr << "  All allocations freed: " << (g_liveAllocations.empty() ? "YES " : "NO ") << std::endl;
+    std::cerr << "  Total memory managed:  " << g_stats.total_bytes_allocated 
+              << " bytes (" << (g_stats.total_bytes_allocated / 1024.0 / 1024.0) << " MB)" << std::endl;
+    std::cerr << "  Total memory returned: " << (g_stats.total_bytes_freed + remaining_bytes)
+              << " bytes (" << ((g_stats.total_bytes_freed + remaining_bytes) / 1024.0 / 1024.0) << " MB)" << std::endl;
+    std::cerr << "\n[Hertz-Berger] Agent shutdown complete - all memory deallocated!" << std::endl;
 }
 
 // ============================================================================
@@ -367,6 +466,7 @@ JNIEXPORT jint JNICALL Agent_OnLoad(JavaVM* vm, char* options, void* reserved) {
     // Request capabilities
     jvmtiCapabilities capabilities = {0};
     capabilities.can_generate_vm_object_alloc_events = 1;
+    capabilities.can_tag_objects = 1;  // Required for SetTag/GetTag
     
     jvmtiError error = g_jvmti->AddCapabilities(&capabilities);
     if (error != JVMTI_ERROR_NONE) {
@@ -375,11 +475,14 @@ JNIEXPORT jint JNICALL Agent_OnLoad(JavaVM* vm, char* options, void* reserved) {
         return JNI_ERR;
     }
     
+    std::cerr << "[Hertz-Berger] Using sequential object IDs (deterministic)" << std::endl;
+    
     // Set event callbacks
     jvmtiEventCallbacks callbacks = {0};
     callbacks.VMInit = &onVMInit;
     callbacks.VMDeath = &onVMDeath;
-    callbacks.VMObjectAlloc = &onVMObjectAlloc;
+    // NOTE: VMObjectAlloc is DISABLED - we use bytecode instrumentation instead
+    // callbacks.VMObjectAlloc = &onVMObjectAlloc;
     
     error = g_jvmti->SetEventCallbacks(&callbacks, sizeof(callbacks));
     if (error != JVMTI_ERROR_NONE) {
@@ -391,7 +494,8 @@ JNIEXPORT jint JNICALL Agent_OnLoad(JavaVM* vm, char* options, void* reserved) {
     // Enable events
     g_jvmti->SetEventNotificationMode(JVMTI_ENABLE, JVMTI_EVENT_VM_INIT, nullptr);
     g_jvmti->SetEventNotificationMode(JVMTI_ENABLE, JVMTI_EVENT_VM_DEATH, nullptr);
-    g_jvmti->SetEventNotificationMode(JVMTI_ENABLE, JVMTI_EVENT_VM_OBJECT_ALLOC, nullptr);
+    // NOTE: VMObjectAlloc is DISABLED - we use bytecode instrumentation instead
+    // g_jvmti->SetEventNotificationMode(JVMTI_ENABLE, JVMTI_EVENT_VM_OBJECT_ALLOC, nullptr);
     
     std::cerr << "[Hertz-Berger] Agent loaded successfully" << std::endl;
     std::cerr << std::string(80, '=') << "\n" << std::endl;

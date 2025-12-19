@@ -114,9 +114,22 @@ public class MethodInstrumenter {
                         new ExprEditor() {
                             // Instrument new expressions:
                             public void edit(NewExpr expr) throws CannotCompileException {
-                                final int allocSiteId = getAllocSiteId(className, expr.indexOfBytecode());
-                                expr.replace( "{ $_ = $proceed($$); veroy.research.et2.javassist.ETProxy.onObjectAlloc($_, " +
-                                              classId + ", " + allocSiteId + "); }");
+                                if (InstrumentFlag.HERTZ_BERGER_MODE) {
+                                    // Hertz-Berger mode: explicit memory management
+                                    // Call proxy before and after allocation
+                                    expr.replace(
+                                        "{ " +
+                                        "  HertzBergerProxy.onAllocationBefore(); " +
+                                        "  $_ = $proceed($$); " +  // actual NEW
+                                        "  HertzBergerProxy.onAllocationAfter($_, " + classId + "); " +
+                                        "}"
+                                    );
+                                } else {
+                                    // Normal ET3 tracing mode
+                                    final int allocSiteId = getAllocSiteId(className, expr.indexOfBytecode());
+                                    expr.replace( "{ $_ = $proceed($$); veroy.research.et2.javassist.ETProxy.onObjectAlloc($_, " +
+                                                  classId + ", " + allocSiteId + "); }");
+                                }
                             }
 
                             // Instrument new array expressions:

@@ -6,6 +6,9 @@ import java.lang.reflect.Array;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.io.PrintWriter;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.Collections;
 // TODO: import org.apache.log4j.Logger;
 
 
@@ -44,11 +47,33 @@ public class ETProxy {
     // Logical clock: increments at method entry/exit 
     private static AtomicInteger logicalClock = new AtomicInteger(0);
     
+    // Sequential object ID counter (deterministic across runs)
+    private static AtomicInteger nextObjectId = new AtomicInteger(1);
+    
+    // Map to track object -> sequential ID (WeakHashMap so GC can collect)
+    private static Map<Object, Integer> objectIdMap = 
+        Collections.synchronizedMap(new WeakHashMap<>());
+    
     /**
      * Get current logical time (for Merlin death timestamps)
      */
     public static long getLogicalTime() {
         return logicalClock.get();
+    }
+    
+    /**
+     * Get next sequential object ID (deterministic)
+     */
+    public static int getNextObjectId() {
+        return nextObjectId.getAndIncrement();
+    }
+    
+    /**
+     * Get sequential ID for an object (returns 0 if not tracked)
+     */
+    private static int getObjectIdFor(Object obj) {
+        if (obj == null) return 0;
+        return objectIdMap.getOrDefault(obj, 0);
     }
     /*
 
@@ -92,7 +117,8 @@ public class ETProxy {
             inInstrumentMethod.set(true);
         }
         
-        int receiverHash = (receiver == null) ? 0 : System.identityHashCode(receiver);
+        // Use sequential ID from our mapping (not identityHashCode!)
+        int receiverHash = getObjectIdFor(receiver);
         long threadId = System.identityHashCode(Thread.currentThread());
         
         mx.lock();
@@ -171,7 +197,9 @@ public class ETProxy {
             inInstrumentMethod.set(true);
         }
         
-        int objectId = System.identityHashCode(obj);
+        // Use sequential deterministic ID (not identityHashCode)
+        int objectId = nextObjectId.getAndIncrement();
+        objectIdMap.put(obj, objectId);  // Store mapping for later lookups
         long threadId = System.identityHashCode(Thread.currentThread());
         
         mx.lock();
@@ -220,8 +248,9 @@ public class ETProxy {
             inInstrumentMethod.set(true);
         }
         
-        int receiverId = System.identityHashCode(receiver);
-        int valueId = (value == null) ? 0 : System.identityHashCode(value);
+        // Use sequential IDs from our mapping (not identityHashCode!)
+        int receiverId = getObjectIdFor(receiver);
+        int valueId = getObjectIdFor(value);
         long threadId = System.identityHashCode(Thread.currentThread());
         
         mx.lock();
@@ -273,7 +302,8 @@ public class ETProxy {
             return; // Skip null objects
         }
         
-        int objectId = System.identityHashCode(obj);
+        // Use sequential ID from our mapping (not identityHashCode!)
+        int objectId = getObjectIdFor(obj);
         long threadId = System.identityHashCode(Thread.currentThread());
         
         mx.lock();
@@ -308,7 +338,9 @@ public class ETProxy {
             inInstrumentMethod.set(true);
         }
         
-        int objectId = System.identityHashCode(arrayObj);
+        // Use sequential deterministic ID (not identityHashCode)
+        int objectId = nextObjectId.getAndIncrement();
+        objectIdMap.put(arrayObj, objectId);  // Store mapping for later lookups
         long threadId = System.identityHashCode(Thread.currentThread());
 
         mx.lock();
