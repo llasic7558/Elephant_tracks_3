@@ -1,0 +1,29 @@
+═══════════════════════════════════════════════════════════════════════
+Trace Processing Summary: 1.5x
+═══════════════════════════════════════════════════════════════════════
+
+Original Trace:
+  Lines: 4119
+  Allocations: 1005
+
+After Merlin:
+  Deaths added: 1005
+
+After Reordering:
+  Total lines: 5124
+
+Oracle:
+  Events: 2010
+  Format: CSV (timestamp, event_type, object_id, size, ...)
+
+Files Generated:
+  - trace                 : Original trace from instrumented run
+  - trace_with_deaths     : Deaths appended by Merlin
+  - trace_reordered       : Deaths in temporal order
+  - oracle.txt            : Human-readable oracle
+  - oracle.csv            : Machine-readable oracle for gem5
+  - merlin_output.txt     : Merlin processing log
+  - reorder_output.txt    : Reordering log
+  - oracle_output.txt     : Oracle builder log and statistics
+
+═══════════════════════════════════════════════════════════════════════

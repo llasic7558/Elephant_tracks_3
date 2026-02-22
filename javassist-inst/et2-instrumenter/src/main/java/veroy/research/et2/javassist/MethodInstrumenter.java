@@ -149,7 +149,10 @@ public class MethodInstrumenter {
                                             System.err.println("Warning: Could not get type for field " + fieldClassName + "#" + fieldName);
                                         }
                                     } else {
-                                        // GETFIELD: Instrument object reference field reads to generate witness (W) records
+                                        // GETFIELD: DISABLED for performance - witness (W) records add massive overhead
+                                        // Even with early return in ETProxy.onGetField(), the callback overhead is significant
+                                        // For benchmarks with millions of field reads, this causes 50-100x slowdown
+                                        /*
                                         try {
                                             CtClass fieldType = expr.getField().getType();
                                             if (!fieldType.isPrimitive() && !expr.isStatic()) {
@@ -161,6 +164,7 @@ public class MethodInstrumenter {
                                         } catch (NotFoundException typeExc) {
                                             System.err.println("Warning: Could not get type for field " + fieldClassName + "#" + fieldName);
                                         }
+                                        */
                                     }
                                 } catch (NotFoundException exc) {
                                     System.err.println("Warning: Field not found during instrumentation: " + exc.getMessage());

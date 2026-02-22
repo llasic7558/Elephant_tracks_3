@@ -1,0 +1,34 @@
+═══════════════════════════════════════════════════════════════════════
+STEP 3: Trace Processing Master Summary
+Generated: Wed Nov 19 10:21:09 EST 2025
+═══════════════════════════════════════════════════════════════════════
+
+Total traces processed: 5
+
+───────────────────────────────────────────────────────────────────────
+Trace Statistics
+───────────────────────────────────────────────────────────────────────
+
+Heap       Trace Lines     Allocations     Deaths          Oracle Events  
+───────────────────────────────────────────────────────────────────────
+1.5x       4119            1005            1005            2010           
+2.0x       4119            1005            1005            2010           
+3.0x       4119            1005            1005            2010           
+4.0x       4119            1005            1005            2010           
+5.0x       4119            1005            1005            2010           
+
+═══════════════════════════════════════════════════════════════════════
+
+Processing Pipeline:
+  1. Raw trace from instrumented Java run
+  2. MerlinDeathTracker adds death records (offline algorithm)
+  3. reorder_deaths.py moves deaths to correct temporal positions
+  4. build_oracle.py generates oracle files for gem5 simulation
+
+Output Directory: test_results/19nov/step3_processed_traces
+
+Each trace has:
+  - oracle.csv : Input for gem5 memory allocator simulation
+  - summary.txt : Processing statistics and file listing
+
+═══════════════════════════════════════════════════════════════════════

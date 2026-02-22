@@ -1,0 +1,48 @@
+[2025-11-19T10:13:19.019-0500][info][gc,init] CardTable entry size: 512
+[2025-11-19T10:13:19.019-0500][debug][gc,heap] Minimum heap 4194304  Initial heap 4194304  Maximum heap 4194304
+[2025-11-19T10:13:19.020-0500][debug][gc,remset] Card Set container configuration: InlinePtr #cards 5 size 8 Array Of Cards #cards 10 size 36 Howl #buckets 4 coarsen threshold 1843 Howl Bitmap #cards 512 size 80 coarsen threshold 460 Card regions per heap region 1 cards per card region 2048
+[2025-11-19T10:13:19.020-0500][info ][gc       ] Using G1
+[2025-11-19T10:13:19.020-0500][debug][gc,heap,coops] Heap address: 0x00000007ffc00000, size: 4 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+[2025-11-19T10:13:19.020-0500][debug][gc           ] ConcGCThreads: 3 offset 22
+[2025-11-19T10:13:19.020-0500][debug][gc           ] ParallelGCThreads: 10
+[2025-11-19T10:13:19.020-0500][debug][gc           ] Initialize mark stack with 4096 chunks, maximum 536870912
+[2025-11-19T10:13:19.021-0500][debug][gc,ergo,heap ] Expand the heap. requested expansion amount: 4194304B expansion amount: 4194304B
+[2025-11-19T10:13:19.021-0500][debug][gc,heap,region] Activate regions [0, 4)
+[2025-11-19T10:13:19.021-0500][debug][gc,ihop       ] Target occupancy update: old: 0B, new: 4194304B
+[2025-11-19T10:13:19.021-0500][debug][gc,task       ] G1 Service Thread (Periodic GC Task) (register)
+[2025-11-19T10:13:19.021-0500][debug][gc,task       ] G1 Service Thread (Card Set Free Memory Task) (register)
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Version: 25+36-LTS (release)
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] CPUs: 12 total, 12 available
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Memory: 16384M
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Large Page Support: Disabled
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] NUMA Support: Disabled
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Compressed Oops: Enabled (Zero based)
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Heap Region Size: 1M
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Heap Min Capacity: 4M
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Heap Initial Capacity: 4M
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Heap Max Capacity: 4M
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Pre-touch: Disabled
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Parallel Workers: 10
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Concurrent Workers: 3
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Concurrent Refinement Workers: 10
+[2025-11-19T10:13:19.021-0500][info ][gc,init       ] Periodic GC: Disabled
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] CDS archive(s) mapped at: [0x0000000132000000-0x0000000132d8e000-0x0000000132d8e000), size 14213120, SharedBaseAddress: 0x0000000132000000, ArchiveRelocationMode: 1.
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] Compressed class space mapped at: 0x0000000133000000-0x0000000173000000, reserved size: 1073741824
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] UseCompressedClassPointers 1, UseCompactObjectHeaders 0
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] Narrow klass pointer bits 32, Max shift 3
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] Narrow klass base: 0x0000000132000000, Narrow klass shift: 0
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] Encoding Range: [0x0000000132000000 - 0x0000000232000000), (4294967296 bytes)
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] Klass Range:    [0x0000000132001000 - 0x0000000173000000), (1090514944 bytes)
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] Klass ID Range:  [4096 - 1090519033) (1090514937)
+[2025-11-19T10:13:19.028-0500][info ][gc,metaspace  ] Protection zone: [0x0000000132000000 - 0x0000000132001000), (4096 bytes)
+[2025-11-19T10:13:19.273-0500][debug][gc,task,start ] G1 Service Thread (Periodic GC Task) (run 251.973ms after schedule)
+[2025-11-19T10:13:19.273-0500][debug][gc,task       ] G1 Service Thread (Periodic GC Task) (run: 0.125ms) (cpu: 0.126ms)
+[2025-11-19T10:13:19.273-0500][debug][gc,task,start ] G1 Service Thread (Card Set Free Memory Task) (run 252.105ms after schedule)
+[2025-11-19T10:13:19.273-0500][debug][gc,task       ] G1 Service Thread (Card Set Free Memory Task) (run: 0.051ms) (cpu: 0.051ms)
+[2025-11-19T10:13:19.281-0500][debug][gc,refine     ] Stopping 0
+[2025-11-19T10:13:19.281-0500][debug][gc,task       ] G1 Service Thread (stopping)
+[2025-11-19T10:13:19.281-0500][info ][gc,exit       ] Heap
+[2025-11-19T10:13:19.281-0500][info ][gc,exit       ]  garbage-first heap   total reserved 4096K, committed 4096K, used 1371K [0x00000007ffc00000, 0x0000000800000000)
+[2025-11-19T10:13:19.281-0500][info ][gc,exit       ]   region size 1024K, 1 young (1024K), 0 survivors (0K)
+[2025-11-19T10:13:19.281-0500][info ][gc,exit       ]  Metaspace       used 83K, committed 320K, reserved 1114112K
+[2025-11-19T10:13:19.281-0500][info ][gc,exit       ]   class space    used 4K, committed 128K, reserved 1048576K
